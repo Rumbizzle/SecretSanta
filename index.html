@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pay It Forward · Arundel School Alumnae Gift &amp; Wish Exchange</title>
+  <link rel="icon" href="assets/crest.png">
+  <meta name="description" content="Offer a gift, claim a gift, or post a wish. Our alumni pay-it-forward exchange.">
+  <meta name="theme-color" content="#14203F">
+  <meta property="og:title" content="Pay It Forward · Arundel School Alumnae">
+  <meta property="og:image" content="assets/crest.png">
+  <meta property="og:description" content="Offer a gift, claim one, or post a wish — no admin needed.">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top__inner">
+      <div class="brand">
+        <img class="brand__crest" src="assets/crest.png" alt="Arundel School crest" width="236" height="454">
+        <div>
+          <p class="brand__school">Arundel School Alumnae</p>
+          <h1>Pay It Forward</h1>
+          <p>Gift &amp; Wish List Exchange</p>
+        </div>
+      </div>
+      <button class="btn btn--primary btn--cta" id="openPost" type="button">+ Offer Gift / Post Wish</button>
+    </div>
+  </header>
+
+  <nav class="switch" aria-label="Boards">
+    <div class="switch__inner" role="tablist">
+      <button role="tab" id="tab-gifts" aria-controls="giftsView" aria-selected="true" data-view="gifts" type="button">
+        Gifts Board <span class="count" id="giftCount"></span>
+      </button>
+      <button role="tab" id="tab-wishes" aria-controls="wishesView" aria-selected="false" data-view="wishes" type="button">
+        Wish List Board <span class="count" id="wishCount"></span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <p class="notice" id="demoBanner" hidden>
+      <strong>Demo mode.</strong> No backend URL set yet, so you're seeing sample data. Paste your Apps Script <code>/exec</code> URL at the top of <code>app.js</code>.
+    </p>
+
+    <!-- GIFTS -->
+    <section id="giftsView" role="tabpanel" aria-labelledby="tab-gifts">
+      <div class="filters">
+        <label class="search">
+          <span class="sr-only">Search gifts</span>
+          <input type="search" id="giftSearch" placeholder="Search title, description or city" autocomplete="off">
+        </label>
+        <div class="seg" role="group" aria-label="Format" data-group="giftFormat">
+          <button type="button" data-value="All" aria-pressed="true">All</button>
+          <button type="button" data-value="Virtual" aria-pressed="false">Virtual</button>
+          <button type="button" data-value="In-Person" aria-pressed="false">In-Person</button>
+        </div>
+        <div class="filters__row">
+          <label class="select">
+            <span>City</span>
+            <select id="giftCity"><option value="All">All Cities</option></select>
+          </label>
+          <label class="select">
+            <span>Eligibility</span>
+            <select id="giftElig">
+              <option value="All">All</option>
+              <option value="Alum only">Alum only</option>
+              <option value="Alum or alum-nominated">Alum or alum-nominated</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <p class="meta" id="giftMeta" aria-live="polite"></p>
+      <div class="grid" id="giftList"></div>
+    </section>
+
+    <!-- WISHES -->
+    <section id="wishesView" role="tabpanel" aria-labelledby="tab-wishes" hidden>
+      <div class="filters">
+        <label class="search">
+          <span class="sr-only">Search wishes</span>
+          <input type="search" id="wishSearch" placeholder="Search wishes or city" autocomplete="off">
+        </label>
+        <div class="seg" role="group" aria-label="Format" data-group="wishFormat">
+          <button type="button" data-value="All" aria-pressed="true">All</button>
+          <button type="button" data-value="Virtual" aria-pressed="false">Virtual</button>
+          <button type="button" data-value="In-Person" aria-pressed="false">In-Person</button>
+        </div>
+        <div class="seg seg--wrap" role="group" aria-label="Recipient" data-group="wishRecipient">
+          <button type="button" data-value="All" aria-pressed="true">All</button>
+          <button type="button" data-value="Alum" aria-pressed="false">For me (Alum)</button>
+          <button type="button" data-value="Nominee" aria-pressed="false">For someone I am nominating</button>
+        </div>
+      </div>
+      <p class="meta" id="wishMeta" aria-live="polite"></p>
+      <p class="hint">Contact details on wishes are <strong>public</strong> so willing givers can reach out directly.</p>
+      <div class="grid" id="wishList"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Givers' booking links stay private until a gift is claimed, then they're emailed automatically. No admin, no waiting.</p>
+  </footer>
+
+  <button class="btn btn--primary fab" id="fab" type="button" aria-hidden="true" tabindex="-1">+ Offer Gift / Post Wish</button>
+
+  <!-- CLAIM MODAL -->
+  <dialog class="sheet" id="claimDialog" aria-labelledby="claimTitle">
+    <div class="sheet__head">
+      <h2 id="claimTitle">Claim this gift</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet__body">
+      <div class="summary" id="claimSummary"></div>
+
+      <form id="claimForm" novalidate>
+        <input type="hidden" name="giftId">
+        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <label class="check">
+          <input type="checkbox" name="eligibilityConfirmed" required>
+          <span id="claimEligText">I confirm I meet the eligibility for this gift.</span>
+        </label>
+
+        <div class="field">
+          <label for="cName">Your name</label>
+          <input id="cName" name="claimerName" type="text" autocomplete="name" required maxlength="100">
+        </div>
+        <div class="field">
+          <label for="cEmail">Your email</label>
+          <input id="cEmail" name="claimerEmail" type="email" autocomplete="email" inputmode="email" required maxlength="200">
+          <small>The giver's booking link or contact is emailed here instantly.</small>
+        </div>
+        <div class="field">
+          <label for="cContact">WhatsApp number or preferred contact</label>
+          <input id="cContact" name="claimerContact" type="text" autocomplete="tel" required maxlength="200" placeholder="+27 82 123 4567">
+          <small>Shared only with the giver.</small>
+        </div>
+
+        <p class="form-error" id="claimError" role="alert" hidden></p>
+        <button class="btn btn--primary btn--block" type="submit" id="claimSubmit">
+          <span class="btn__label">Claim Gift</span><span class="spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <div class="success" id="claimSuccess" hidden>
+        <div class="success__mark" aria-hidden="true"></div>
+        <h3>It's yours.</h3>
+        <p id="claimSuccessMsg"></p>
+        <p class="muted">Not in your inbox in 5 minutes? Check spam or promotions.</p>
+        <button class="btn btn--ghost btn--block" type="button" data-close>Back to the board</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- OFFER / WISH MODAL -->
+  <dialog class="sheet" id="postDialog" aria-labelledby="postTitle">
+    <div class="sheet__head">
+      <h2 id="postTitle">Pay it forward</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet__body">
+      <div class="modes" role="radiogroup" aria-label="What would you like to do?">
+        <label class="mode"><input type="radio" name="mode" value="gift" checked><span><b>Volunteer a Gift</b><em>Offer your time, skill or thing</em></span></label>
+        <label class="mode"><input type="radio" name="mode" value="wish"><span><b>Post a Wish List Item</b><em>Ask for something you need</em></span></label>
+      </div>
+
+      <form id="postForm" novalidate>
+        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <fieldset data-mode="gift">
+          <div class="field">
+            <label for="gTitle">Gift title</label>
+            <input id="gTitle" name="title" type="text" required maxlength="100" placeholder="e.g. 30-min CV review">
+          </div>
+          <div class="field">
+            <label for="gDesc">Brief description</label>
+            <textarea id="gDesc" name="description" rows="3" required maxlength="600" placeholder="What's included, who it suits, any timing notes"></textarea>
+          </div>
+          <div class="field">
+            <span class="label">Format</span>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="format" value="Virtual" required checked><span>Virtual</span></label>
+              <label class="choice"><input type="radio" name="format" value="In-Person"><span>In-Person</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="gCity">City</label>
+            <input id="gCity" name="city" type="text" required maxlength="60" value="Global" data-city>
+            <small data-city-hint>Use "Global" for virtual gifts, or a city if time zone matters.</small>
+          </div>
+          <div class="field">
+            <span class="label">Who can claim?</span>
+            <div class="choices choices--stack">
+              <label class="choice"><input type="radio" name="eligibility" value="Alum only" required><span>Alum only</span></label>
+              <label class="choice"><input type="radio" name="eligibility" value="Alum or alum-nominated"><span>Alum or alum-nominated</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="gMax">Max claims / spots</label>
+            <div class="stepper">
+              <button type="button" data-step="-1" aria-label="Fewer spots">&minus;</button>
+              <input id="gMax" name="maxClaims" type="number" inputmode="numeric" min="1" max="50" value="1" required>
+              <button type="button" data-step="1" aria-label="More spots">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="gHandoff">Handoff link or contact method</label>
+            <input id="gHandoff" name="handoffInfo" type="text" required maxlength="500" placeholder="Calendly / Cal.com link, email or WhatsApp">
+            <small class="private">Kept private. Only emailed to each person who claims.</small>
+          </div>
+          <div class="field">
+            <label for="gEmail">Your email</label>
+            <input id="gEmail" name="giverEmail" type="email" inputmode="email" autocomplete="email" required maxlength="200">
+            <small>We'll email you the claimer's name and contact each time a spot is claimed.</small>
+          </div>
+        </fieldset>
+
+        <fieldset data-mode="wish" disabled hidden>
+          <div class="field">
+            <label for="wDesc">What are you wishing for?</label>
+            <textarea id="wDesc" name="description" rows="3" required maxlength="600" placeholder="e.g. An intro to someone in renewable energy finance"></textarea>
+          </div>
+          <div class="field">
+            <span class="label">Format</span>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="format" value="Virtual" required checked><span>Virtual</span></label>
+              <label class="choice"><input type="radio" name="format" value="In-Person"><span>In-Person</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="wCity">City</label>
+            <input id="wCity" name="city" type="text" required maxlength="60" value="Global" data-city>
+            <small data-city-hint>Use "Global" for virtual wishes, or a city if time zone matters.</small>
+          </div>
+          <div class="field">
+            <span class="label">Is this for you or someone you're nominating?</span>
+            <div class="choices choices--stack">
+              <label class="choice"><input type="radio" name="recipient" value="Alum" required><span>For me (Alum)</span></label>
+              <label class="choice"><input type="radio" name="recipient" value="Nominee"><span>For someone I am nominating</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="wContact">How should a willing giver reach out?</label>
+            <input id="wContact" name="contact" type="text" required maxlength="200" placeholder="Email, LinkedIn URL or WhatsApp number">
+            <small class="public">This will be shown publicly on the Wish List Board.</small>
+          </div>
+        </fieldset>
+
+        <p class="form-error" id="postError" role="alert" hidden></p>
+        <button class="btn btn--primary btn--block" type="submit" id="postSubmit">
+          <span class="btn__label">Publish Gift</span><span class="spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
