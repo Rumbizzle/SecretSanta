@@ -9,7 +9,7 @@
  *
  *    Leave it empty ('') to run in DEMO MODE with sample data.
  * ===================================================================== */
-const API_URL = '';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwuCsURdpa9fQOiJgM1ODbpfdf9Ui7BQvr4vX6IAum941uUz4eDnhQiOi1Qoznqb62BMg/exec';
 
 const REFRESH_MS = 60000;      // auto-refresh boards every 60s while visible
 const SAVE_KEY = 'pif_me_v1';  // remembers your name/email/contact on this device
